@@ -377,7 +377,7 @@ function updateEnemies(dt) {
       }
     }
   }
-  G.frame = f ? Math.floor(f.anim) % 2 : Math.floor(G.t * 3) % 2;
+  G.frame = Math.abs(f ? Math.floor(f.anim) : Math.floor(G.t * 3)) % 2;
   for (const e of G.enemies) {
     e.flash = Math.max(0, e.flash - dt);
     if (e.mode === 'form') {
@@ -405,7 +405,7 @@ function formationIntro() {
   const f = G.form; if (!f) return;
   const k = (G.introT / 2.2) ** 2;
   for (const e of G.enemies) { e.x = f.x + e.ox; e.y = f.y + e.oy - k * 220; }
-  G.frame = Math.floor(G.t * 3) % 2;
+  G.frame = Math.abs(Math.floor(G.t * 3)) % 2;
 }
 
 /* ---------- boss ---------- */
@@ -729,7 +729,7 @@ function drawTitle() {
   txt('STELLAR', W / 2, 62 + bob, 28, '#38f2ff', 'center', '#38f2ff');
   txt('BREACH', W / 2, 98 + bob, 28, '#ff4fd8', 'center', '#ff4fd8');
   txt('DIFENDI LA STAZIONE ORBITALE', W / 2, 140, 6, '#8a8fb8', 'center');
-  const fr = Math.floor(G.t * 2) % 2, rows = [['C', '40'], ['B', '20'], ['A', '10']];
+  const fr = Math.abs(Math.floor(G.t * 2)) % 2, rows = [['C', '40'], ['B', '20'], ['A', '10']];
   rows.forEach(([t, pts], i) => {
     const y = 172 + i * 30;
     drawGlow(124, y + 8, 18, ET[t].col, 0.6);
@@ -835,12 +835,15 @@ touchEl.querySelectorAll('button').forEach(btn => {
 });
 
 /* ---------- loop ---------- */
-let last = performance.now();
+let last = -1;
 function loop(now) {
-  const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (!G.paused) update(dt);
-  draw();
   requestAnimationFrame(loop);
+  if (last < 0) last = now;
+  const dt = clamp((now - last) / 1000, 0, 0.033); last = now;
+  try {
+    if (!G.paused) update(dt);
+    draw();
+  } catch (err) { console.error(err); }
 }
 requestAnimationFrame(loop);
 window.__G = G;
